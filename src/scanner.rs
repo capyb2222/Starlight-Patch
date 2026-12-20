@@ -121,12 +121,20 @@ fn matches_at(haystack: &[u8], start: usize, pattern: &[Option<u8>]) -> bool {
     })
 }
 
-fn find_pattern(haystack: &[u8], pat: &str) -> Option<usize> {
+fn find_matches(haystack: &[u8], pat: &str, limit: usize) -> Vec<usize> {
     let compiled = compile_pattern(pat);
+    let mut matches = Vec::new();
 
     if compiled.anchor.is_empty() {
-        return (0..=haystack.len().saturating_sub(compiled.bytes.len()))
-            .find(|&start| matches_at(haystack, start, &compiled.bytes));
+        for start in 0..=haystack.len().saturating_sub(compiled.bytes.len()) {
+            if matches_at(haystack, start, &compiled.bytes) {
+                matches.push(start);
+                if matches.len() >= limit {
+                    break;
+                }
+            }
+        }
+        return matches;
     }
 
     let finder = memmem::Finder::new(&compiled.anchor);
@@ -139,7 +147,10 @@ fn find_pattern(haystack: &[u8], pat: &str) -> Option<usize> {
             if start + compiled.bytes.len() <= haystack.len()
                 && matches_at(haystack, start, &compiled.bytes)
             {
-                return Some(start);
+                matches.push(start);
+                if matches.len() >= limit {
+                    break;
+                }
             }
         }
         search_from = anchor_pos + 1;
@@ -147,7 +158,19 @@ fn find_pattern(haystack: &[u8], pat: &str) -> Option<usize> {
             break;
         }
     }
-    None
+
+    matches
+}
+
+fn find_pattern(haystack: &[u8], pat: &str) -> Option<usize> {
+    match find_matches(haystack, pat, 2).as_slice() {
+        [start] => Some(*start),
+        [_, _] => {
+            tracing::warn!("Pattern matches more than one address, refusing it: {pat}");
+            None
+        }
+        _ => None,
+    }
 }
 
 #[inline]

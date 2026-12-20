@@ -3,9 +3,8 @@ use crate::config::CONFIG;
 use crate::patches::{Fireable, Patch};
 use crate::{misc, scanner, GAME_BASE};
 
-const WEB_REQUEST_UTILS_MAKE_INITIAL_URL: &str = "55 41 56 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 45 ? ? ? ? ? 48 89 D6 48 89 CF 48 8B 0D ? ? ? ?";
-const BROWSER_LOAD_URL: &str = "41 B0 01 E9 08 00 00 00 0F 1F 84 00 00 00 00 00 56 57";
-const BROWSER_LOAD_URL_OFFSET: usize = 0x10;
+const WEB_REQUEST_UTILS_MAKE_INITIAL_URL: &str = "55 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 45 ? ? ? ? ? 48 89 D6 48 89 CF 48 8B 0D ? ? ? ? E8 ? ? ? ? 48 85 F6";
+const BROWSER_LOAD_URL: &str = "56 57 55 53 48 83 EC 28 44 89 C5 48 89 D3 48 89 CE 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 48 8B 0D ? ? ? ? E8 ? ? ? ? 48 89 C7 48 89 C1 E8 ? ? ? ? 48 85 FF 0F 84 ? ? ? ? 48 89 77 10 48 89 5F 18 40 88 6F 20";
 
 pub struct Redirect;
 
@@ -17,8 +16,7 @@ impl Fireable for Patch<Redirect> {
 
         let browser_load_url = scanner::scan_ga_section(BROWSER_LOAD_URL)
             .expect("BROWSER_LOAD_URL failed! Does the patch need to be updated?")
-            + *GAME_BASE
-            + BROWSER_LOAD_URL_OFFSET;
+            + *GAME_BASE;
 
         self.hook_mgr.hook(web_request_utils_make_initial_url, on_make_initial_url);
         self.hook_mgr.hook(browser_load_url, on_browser_load_url);
